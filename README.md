@@ -25,7 +25,11 @@ Pause sync and edit either copy. Click a card to change its title, priority or c
 
 Use **one active tab** per browser profile. Both copies and their connection state share a local storage entry. When the app sees a write from another tab, it warns you and keeps subsequent edits in memory. Simultaneous tabs can race. Export both replicas before closing a tab that reports a storage problem.
 
-For collaboration across devices, exchange files through **Transfer edits**. Each JSON file contains one replica’s entire operation history, including archived cards and previous titles. Import adds the operations you’re missing. Reimporting an unchanged file is safe. Only accept files from trusted collaborators.
+For collaboration across devices, exchange files through **Transfer edits**. Each JSON file contains one replica’s entire operation history, including archived cards and previous titles. Choose **Import** to preview each affected card, including competing values that would stay hidden behind a default. Use **Back** to discard the preview or the **Apply** button to add the missing operations. An unchanged file reports zero new edits. Only accept files from trusted collaborators.
+
+### Preview a merge without committing
+
+On a fresh board with sync paused, export Maya’s JSON and select it with Leo’s **Import** button. The [import preview](docs/import.png) shows two new edits, five known operations and one new title conflict. Leo’s title stays visible while Maya’s version becomes an alternative. The checkout priority changes to High. Closing the preview leaves both histories untouched.
 
 ## Run locally
 

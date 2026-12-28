@@ -1,6 +1,6 @@
 {
   "name": "mergeboard",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "An offline task board with independent replicas and inspectable, convergent merges.",
   "private": true,
   "type": "module",

@@ -15,6 +15,8 @@ import {
 } from './crdt'
 import { people, sides } from './example'
 import { decode, encode, fileLimit } from './storage'
+import { previewImport } from './preview'
+import { display, names } from './ui'
 
 export type Modal =
   | { kind: 'edit'; side: Side; card?: Card; lane?: Lane }
@@ -212,6 +214,11 @@ export function Transfer({
 }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [preview, setPreview] = useState<{
+    side: Side
+    packet: Log
+    impact: ReturnType<typeof previewImport>
+  } | null>(null)
   const active = useRef(true)
   useEffect(() => {
     active.current = true
@@ -226,7 +233,7 @@ export function Transfer({
     try {
       if (file.size > fileLimit) throw new Error('Choose a file under 4 MiB.')
       const packet = decode(await file.text())
-      if (active.current) setError(load(side, packet) ?? '')
+      if (active.current) setPreview({ side, packet, impact: previewImport(board, side, packet) })
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : 'Could not read file.')
     } finally {
@@ -234,11 +241,101 @@ export function Transfer({
     }
   }
 
+  if (preview) {
+    const { side, packet, impact } = preview
+    const { cards, added, known, newConflicts, resolved } = impact
+    const destination = board.connected ? 'both replicas' : `${people[side]}’s copy only`
+    return (
+      <Dialog key="preview" title="Review import" close={close} side={side}>
+        <p>
+          {added
+            ? `Applying this file will update ${destination}. Nothing has changed yet.`
+            : `All operations are already on ${people[side]}’s copy. Nothing to import.`}
+        </p>
+        <dl className="import-stats">
+          <div>
+            <dt>New edits</dt>
+            <dd>{added}</dd>
+          </div>
+          <div>
+            <dt>Already here</dt>
+            <dd>{known}</dd>
+          </div>
+          <div>
+            <dt>New conflicts</dt>
+            <dd>{newConflicts}</dd>
+          </div>
+        </dl>
+        {cards.length > 0 && (
+          <>
+            <h3 className="change-count">
+              {cards.length} affected {cards.length === 1 ? 'card' : 'cards'}
+              {resolved > 0 && <small>{resolved} conflicts cleared</small>}
+            </h3>
+            <div className="import-list" tabIndex={0} role="region" aria-label="Proposed card changes">
+              {cards.map((card) => (
+                <section key={card.id}>
+                  <h4>
+                    {card.created && <span>New</span>}
+                    {card.title}
+                  </h4>
+                  {!card.changes.length && <p>History only. The visible values stay the same.</p>}
+                  {card.changes.map((change) => (
+                    <div key={change.field}>
+                      <p>
+                        {names[change.field]} ·{' '}
+                        {change.from !== undefined && change.from !== change.to && (
+                          <>{display(change.from)} → </>
+                        )}
+                        <strong>{display(change.to)}</strong>
+                      </p>
+                      {change.alternatives.length > 0 && (
+                        <p className="alternatives">
+                          Competing {change.alternatives.length === 1 ? 'value' : 'values'} ·{' '}
+                          {change.alternatives.map(display).join(' · ')}
+                        </p>
+                      )}
+                      {change.resolved && <p className="cleared">Conflict cleared</p>}
+                    </div>
+                  ))}
+                </section>
+              ))}
+            </div>
+          </>
+        )}
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        <footer>
+          <button
+            className="text-btn"
+            onClick={() => {
+              setPreview(null)
+              setError('')
+            }}
+          >
+            Back
+          </button>
+          {added > 0 ? (
+            <button className="btn primary" onClick={() => setError(load(side, packet) ?? '')}>
+              Apply {added} {added === 1 ? 'edit' : 'edits'}
+            </button>
+          ) : (
+            <button className="btn" onClick={close}>
+              Done
+            </button>
+          )}
+        </footer>
+      </Dialog>
+    )
+  }
+
   return (
     <Dialog title="Transfer edits" close={close}>
       <p>
-        Share a replica’s complete operation history as JSON. Import adds unseen edits and ignores
-        duplicates.{' '}
+        Share a replica’s complete history as JSON. Review changes before applying any edits.{' '}
         {board.connected
           ? 'Sync is on, so both copies will update.'
           : 'Only the selected copy will update.'}

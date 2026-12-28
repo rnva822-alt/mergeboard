@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { previewImport } from './preview'
 import { initialBoard } from './example'
 import { create, edit, join, project, sync, type Op } from './crdt'
 import { decode, encode, restore, save } from './storage'
@@ -69,5 +70,37 @@ describe('local workspace', () => {
     expect(restore()).toEqual(initialBoard)
     save(sync(initialBoard))
     expect(restore()).toEqual(sync(initialBoard))
+  })
+})
+
+describe('import preview', () => {
+  it('shows the losing title even when the visible default will not change', () => {
+    const before = JSON.stringify(initialBoard)
+    const impact = previewImport(initialBoard, 'B', initialBoard.A)
+    expect(impact).toMatchObject({ added: 2, known: 5, newConflicts: 1, resolved: 0 })
+    expect(impact.cards).toHaveLength(2)
+    expect(impact.cards[0]?.changes[0]).toMatchObject({
+      field: 'title',
+      from: 'Write launch email',
+      to: 'Write launch email',
+      alternatives: ['Draft release notes'],
+    })
+    expect(impact.cards[1]?.changes[0]).toMatchObject({ field: 'priority', from: 'Medium', to: 'High' })
+    expect(JSON.stringify(initialBoard)).toBe(before)
+  })
+
+  it('distinguishes repeats, archived cards and resolved conflicts', () => {
+    const merged = sync(initialBoard)
+    expect(previewImport(merged, 'A', merged.A)).toMatchObject({ added: 0, known: 9, cards: [] })
+    const fix = edit(merged.A, 'B-demo', 'origin:5', { title: 'Write launch email', archived: true })
+    const impact = previewImport(merged, 'B', join(merged.A, [fix]))
+    expect(impact).toMatchObject({ added: 1, resolved: 1, newConflicts: 0 })
+    expect(impact.cards[0]?.changes.map((c) => c.field)).toEqual(['title', 'archived'])
+  })
+
+  it('rejects a collision with the disconnected peer before presenting a preview', () => {
+    const board = { A: [first], B: [first, second], connected: false }
+    const duplicate = edit([first], 'A-demo', first.card, { title: 'Different payload' })
+    expect(() => previewImport(board, 'A', [first, duplicate])).toThrow(/share an ID/)
   })
 })

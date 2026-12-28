@@ -378,3 +378,23 @@ form input, form select {
 @media (max-width: 1170px) { .lane h3 { top: -11px; } }
 @media (max-width: 960px) { .lane h3 { top: -13px; } }
 @media (max-width: 620px) { .lane h3 { top: -9px; } }
+
+/* Import review keeps the destination and the affected fields together. */
+.import-stats { display: grid; grid-template-columns: repeat(3, 1fr); padding: 13px 0; border-radius: 10px; background: var(--faint); }
+.import-stats div { padding-inline: 12px; }
+.import-stats div + div { border-left: 1px solid #25244716; }
+.import-stats dt { font-size: 12px; color: var(--muted); }
+.import-stats dd { font-size: 21px; font-weight: 620; margin: 3px 0 0; }
+.change-count { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.change-count small, .cleared { font-weight: 500; color: var(--green); }
+.import-list { max-height: 35dvh; overflow: auto; scrollbar-width: thin; margin-top: 10px; }
+.import-list section { padding-block: 11px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.import-list h4 { margin: 0 0 4px; font-weight: 590; }
+.import-list h4 span { display: inline-block; padding: 2px 5px; margin-right: 7px; font-size: 11px; background: var(--header); color: var(--color); border-radius: 4px; }
+.import-list p { font-size: 13px; }
+.import-list strong { font-weight: 540; color: var(--ink); }
+.import-list .alternatives { color: #905413; }
+@media (max-width: 415px) {
+  .import-stats div { padding-inline: 6px; }
+  .import-stats dt { font-size: 11px; }
+}
